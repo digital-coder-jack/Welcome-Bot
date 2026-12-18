@@ -12,7 +12,7 @@ bot's flow is never disrupted.
 ---------------------------------------------------------------------------
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.schemas.security import (
     JoinAnalysisRequest,
@@ -21,8 +21,9 @@ from app.schemas.security import (
 )
 from app.services.security_service import security_service
 from app.utils.logger import logger
+from app.utils.bot_auth import verify_bot_request
 
-router = APIRouter(prefix="/security", tags=["security"])
+router = APIRouter(prefix="/security", tags=["security"], dependencies=[Depends(verify_bot_request)])
 
 
 @router.post("/analyze-join", response_model=SecurityAnalysisResponse)

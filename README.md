@@ -438,6 +438,7 @@ welcome-bot/
 | `GROQ_MODEL` | Model (default `llama-3.3-70b-versatile`) |
 | `TELEGRAM_BOT_TOKEN` | **NEW** — Telegram bot token from @BotFather |
 | `TELEGRAM_CHAT_ID` | **NEW** — chat/channel ID that receives notifications |
+| `BOT_API_SHARED_SECRET` | Required 32+ character random secret used to authenticate Wispbyte bot requests |
 
 **Bot (Wispbyte):**
 
@@ -445,6 +446,7 @@ welcome-bot/
 |---|---|
 | `DISCORD_TOKEN`, `CLIENT_ID`, `GUILD_ID` | Discord credentials |
 | `AI_BACKEND_URL` | Vercel backend URL |
+| `BOT_API_SHARED_SECRET` | Same secret as Vercel; signs every bot-to-backend request |
 | `WELCOME_CHANNEL_ID`, `GOODBYE_CHANNEL_ID`, `LOG_CHANNEL_ID` | Channels |
 | `DEV_INTRO_CHANNEL_ID` | Developer Intro channel |
 | `FORGE_MEMBER_ROLE_ID` | Forge Member auto-role |
@@ -485,13 +487,13 @@ All dedicated security channels (`SECURITY_ALERT_CHANNEL_ID`,
 `DEVINTRO_CHANNEL_ID`, `SUPPORT_CHANNEL_ID`) are **optional** — unset
 channels are silently skipped.
 
-Config is read **only** from environment variables.
+Config is read **only** from environment variables. Set `BOT_API_SHARED_SECRET` on both Vercel (backend) and Wispbyte (Node bot) to the same randomly generated value; do not commit it to Git.
 
 ## Deployment
 
 | Component | Platform | Notes |
 |---|---|---|
-| `backend/` | **Vercel** | Root Directory = `backend`, add the 4 env vars above |
+| `backend/` | **Vercel** | Root Directory = `backend`, add all backend env vars above |
 | `bot/` | **Wispbyte** (Node.js) | startup `src/index.js`, run `npm install` then `npm run deploy` once to register slash commands |
 
 Required Discord permissions/intents: **Manage Guild** (invite tracking),

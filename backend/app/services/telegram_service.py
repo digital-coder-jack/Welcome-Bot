@@ -110,10 +110,10 @@ class TelegramService:
             data = response.json()
             if response.status_code == 200 and data.get("ok"):
                 return True
-            logger.error("Telegram sendMessage failed: HTTP %s — %s", response.status_code, data)
+            logger.error("Telegram sendMessage failed: HTTP %s", response.status_code)
             return False
         except Exception as exc:  # noqa: BLE001 - never propagate into routes.
-            logger.error("Telegram sendMessage error: %s", exc)
+            logger.error("Telegram sendMessage error (%s).", type(exc).__name__)
             return False
 
     async def send_guardian_message(self, text: str) -> bool:
@@ -133,8 +133,32 @@ class TelegramService:
             data = response.json()
             return response.status_code == 200 and data.get("ok", False)
         except Exception as exc:  # noqa: BLE001
-            logger.error("Guardian Data Center send error: %s", exc)
+            logger.error("Guardian Data Center send error (%s).", type(exc).__name__)
             return False
+
+    async def send_guardian_photo(self, photo_url: str, caption: str) -> bool:
+        """Send a member avatar to the Guardian Data Center, with text fallback."""
+        if not settings.guardian_data_center_configured:
+            logger.warning("Forge Guardian Data Center is not configured; skipping verification record.")
+            return False
+        if not photo_url.startswith("https://"):
+            return await self.send_guardian_message(caption)
+        payload = {
+            "chat_id": settings.forge_guardian_data_center_2_chat_id,
+            "photo": photo_url,
+            "caption": caption[:1024] if len(caption) <= 1024 else caption.split("\n", 1)[0][:1024],
+            "parse_mode": "HTML",
+        }
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                response = await client.post(self._url("sendPhoto"), json=payload)
+            data = response.json()
+            if response.status_code == 200 and data.get("ok"):
+                return await self.send_guardian_message(caption) if len(caption) > 1024 else True
+            logger.warning("Guardian Data Center sendPhoto failed (HTTP %s); falling back to text.", response.status_code)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Guardian Data Center sendPhoto error (%s); falling back to text.", type(exc).__name__)
+        return await self.send_guardian_message(caption)
 
     async def notify_guardian_verification(self, data: GuardianVerificationPayload) -> bool:
         record = {
@@ -142,9 +166,13 @@ class TelegramService:
             "record_type": "member_verification",
             "member": data.model_dump(),
         }
-        return await self.send_guardian_message(
-            f"<b>FORGE GUARDIAN VERIFICATION</b>\n<pre>{_esc('[FORGE_GUARDIAN] ' + json.dumps(record, ensure_ascii=False, separators=(',', ':')))}</pre>"
+        caption = (
+            f"<b>FORGE GUARDIAN VERIFICATION</b>\n"
+            f"<pre>{_esc('[FORGE_GUARDIAN] ' + json.dumps(record, ensure_ascii=False, separators=(',', ':')))}</pre>"
         )
+        if data.avatar_url:
+            return await self.send_guardian_photo(data.avatar_url, caption)
+        return await self.send_guardian_message(caption)
 
     async def send_photo(self, photo_url: str, caption: str) -> bool:
         """
@@ -167,15 +195,17 @@ class TelegramService:
                 response = await client.post(self._url("sendPhoto"), json=payload)
             data = response.json()
             if response.status_code == 200 and data.get("ok"):
+                # Telegram photo captions are limited to 1024 characters.
+                # Preserve the complete member record in a follow-up text if needed.
+                if len(caption) > 1024:
+                    return await self.send_message(caption)
                 return True
-            logger.warning(
-                "Telegram sendPhoto failed (HTTP %s); falling back to text. %s",
-                response.status_code,
-                data,
-            )
+            logger.warning("Telegram sendPhoto failed (HTTP %s); falling back to text.", response.status_code)
             return await self.send_message(caption)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Telegram sendPhoto error (%s); falling back to text.", exc)
+            # Never log the exception string: httpx may include the Bot API URL,
+            # which contains the Telegram bot token.
+            logger.warning("Telegram sendPhoto error (%s); falling back to text.", type(exc).__name__)
             return await self.send_message(caption)
 
     # ------------------------------------------------------------------ #
@@ -238,7 +268,10 @@ class TelegramService:
             "", "<b>🧩 ONBOARDING</b>", "🎯 Interests", *_selection_lines("", data.interests)[1:], f"📚 Experience\n• {_single_selection(data.experience)}", f"💼 Doing\n• {_single_selection(data.work_status)}", f"⚧️ Gender\n• {_single_selection(data.gender)}", "", "<b>🤝 DEFAULT ROLE</b>", _esc(data.default_role),
             "━━━━━━━━━━━━━━━━━━━━", _archive_record("member_left", {"member": {"user_id": data.user_id, "username": data.username, "display_name": data.display_name}, "server": data.server_name, "joined_at": data.joined_at, "left_at": data.leave_time, "time_in_server": data.time_in_server, "member_count": data.member_count, "onboarding": {"interests": data.interests, "experience": data.experience or "Not provided", "doing": data.work_status or "Not provided", "gender": data.gender or "Not provided"}, "default_role": data.default_role})
         ]
-        return await self.send_message("\n".join(lines))
+        caption = "\n".join(lines)
+        if data.avatar_url:
+            return await self.send_photo(data.avatar_url, caption)
+        return await self.send_message(caption)
 
     async def notify_warning(self, data: WarningPayload) -> bool:
         """Send a warning notification to Telegram."""

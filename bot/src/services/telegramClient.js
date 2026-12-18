@@ -23,6 +23,7 @@
 
 import { config } from '../config.js';
 import { logger } from '../utils/logger.js';
+import { backendAuthHeaders } from './backendAuth.js';
 
 /**
  * Perform a fetch with a hard timeout via AbortController.
@@ -51,10 +52,11 @@ async function post(endpoint, payload) {
   const url = `${config.ai.baseUrl.replace(/\/$/, '')}${endpoint}`;
 
   try {
+    const body = JSON.stringify(payload);
     const response = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers: backendAuthHeaders(body),
+      body,
     });
 
     if (!response.ok) {

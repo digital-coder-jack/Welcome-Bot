@@ -18,6 +18,7 @@
 
 import { config } from '../config.js';
 import { logger } from '../utils/logger.js';
+import { backendAuthHeaders } from './backendAuth.js';
 
 /**
  * @typedef {Object} ModerationResult
@@ -109,7 +110,12 @@ export async function analyzeMessage({ content, authorId, channelId, context }) 
   try {
     const response = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: backendAuthHeaders(JSON.stringify({
+        content,
+        author_id: authorId,
+        channel_id: channelId,
+        context: context || undefined,
+      })),
       body: JSON.stringify({
         content,
         author_id: authorId,
@@ -208,7 +214,7 @@ export async function analyzeJoin(profile) {
   try {
     const response = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: backendAuthHeaders(JSON.stringify(profile)),
       body: JSON.stringify(profile),
     });
 
@@ -240,7 +246,7 @@ export async function analyzeSecurityEvent(event) {
   try {
     const response = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: backendAuthHeaders(JSON.stringify(event)),
       body: JSON.stringify(event),
     });
 
