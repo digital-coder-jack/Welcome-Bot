@@ -493,7 +493,7 @@ Config is read **only** from environment variables. Set `BOT_API_SHARED_SECRET` 
 
 | Component | Platform | Notes |
 |---|---|---|
-| `backend/` | **Vercel** | Root Directory = `backend`, add the 4 env vars above |
+| `backend/` | **Vercel** | Root Directory = `backend`, add all backend env vars above |
 | `bot/` | **Wispbyte** (Node.js) | startup `src/index.js`, run `npm install` then `npm run deploy` once to register slash commands |
 
 Required Discord permissions/intents: **Manage Guild** (invite tracking),
