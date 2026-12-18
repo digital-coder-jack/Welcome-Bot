@@ -28,7 +28,13 @@ class ApiRateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         limit, window = policy
-        client_ip = request.client.host if request.client else "unknown"
+        # Vercel supplies the client address in the forwarded chain; use its
+        # right-most value (the edge-appended client) rather than trusting an
+        # arbitrary left-most value supplied by the caller.
+        forwarded = request.headers.get("x-forwarded-for", "")
+        client_ip = forwarded.split(",")[-1].strip() if forwarded else (
+            request.client.host if request.client else "unknown"
+        )
         key = (client_ip, path)
         now = time.monotonic()
         hits = self._hits[key]
@@ -44,7 +50,12 @@ class ApiRateLimitMiddleware(BaseHTTPMiddleware):
 
         # Bound memory in long-lived workers.
         if len(self._hits) > 5000:
-            for stale_key in list(self._hits)[:1000]:
-                if not self._hits[stale_key]:
+            for stale_key, stale_hits in list(self._hits.items()):
+                if not stale_hits or now - stale_hits[-1] >= window:
+                    self._hits.pop(stale_key, None)
+                    if len(self._hits) <= 4000:
+                        break
+            if len(self._hits) > 5000:
+                for stale_key in list(self._hits)[:len(self._hits) - 4000]:
                     self._hits.pop(stale_key, None)
         return await call_next(request)
