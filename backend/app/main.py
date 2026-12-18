@@ -29,6 +29,7 @@ from app.routes.moderation import router as moderation_router
 from app.routes.security import router as security_router
 from app.routes.telegram import router as telegram_router
 from app.utils.config import settings
+from app.middleware.rate_limit import ApiRateLimitMiddleware
 from app.utils.logger import logger
 
 
@@ -42,6 +43,8 @@ def create_app() -> FastAPI:
         ),
         version="2.0.0",
     )
+
+    app.add_middleware(ApiRateLimitMiddleware)
 
     # CORS (the bot is a server-side client, but this keeps the API flexible).
     app.add_middleware(
