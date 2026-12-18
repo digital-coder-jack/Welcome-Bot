@@ -16,7 +16,7 @@ raises an HTTP 5xx so the bot's flow is never disrupted.
 ---------------------------------------------------------------------------
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.schemas.telegram import (
     BanPayload,
@@ -33,8 +33,9 @@ from app.schemas.telegram import (
 )
 from app.services.telegram_service import telegram_service
 from app.utils.logger import logger
+from app.utils.bot_auth import verify_bot_request
 
-router = APIRouter(prefix="/telegram", tags=["telegram"])
+router = APIRouter(prefix="/telegram", tags=["telegram"], dependencies=[Depends(verify_bot_request)])
 
 
 @router.post("/member-joined", response_model=TelegramResponse)
