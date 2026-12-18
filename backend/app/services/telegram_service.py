@@ -146,7 +146,7 @@ class TelegramService:
         payload = {
             "chat_id": settings.forge_guardian_data_center_2_chat_id,
             "photo": photo_url,
-            "caption": caption[:1024],
+            "caption": caption[:1024] if len(caption) <= 1024 else caption.split("\n", 1)[0][:1024],
             "parse_mode": "HTML",
         }
         try:
