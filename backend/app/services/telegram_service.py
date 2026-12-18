@@ -154,8 +154,7 @@ class TelegramService:
                 response = await client.post(self._url("sendPhoto"), json=payload)
             data = response.json()
             if response.status_code == 200 and data.get("ok"):
-                overflow = caption[1024:]
-                return await self.send_guardian_message(overflow) if overflow else True
+                return await self.send_guardian_message(caption) if len(caption) > 1024 else True
             logger.warning("Guardian Data Center sendPhoto failed (HTTP %s); falling back to text.", response.status_code)
         except Exception as exc:  # noqa: BLE001
             logger.warning("Guardian Data Center sendPhoto error (%s); falling back to text.", type(exc).__name__)
@@ -198,9 +197,8 @@ class TelegramService:
             if response.status_code == 200 and data.get("ok"):
                 # Telegram photo captions are limited to 1024 characters.
                 # Preserve the complete member record in a follow-up text if needed.
-                overflow = caption[1024:]
-                if overflow:
-                    return await self.send_message(overflow)
+                if len(caption) > 1024:
+                    return await self.send_message(caption)
                 return True
             logger.warning("Telegram sendPhoto failed (HTTP %s); falling back to text.", response.status_code)
             return await self.send_message(caption)
