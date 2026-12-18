@@ -1,11 +1,12 @@
 """Authenticate requests from the trusted Discord bot runtime."""
 import hashlib
 import hmac
-import os
 import time
 from collections import OrderedDict
 
 from fastapi import HTTPException, Request, status
+
+from app.utils.config import settings
 
 _REPLAY_WINDOW_SECONDS = 300
 _MAX_NONCES = 10000
@@ -13,7 +14,7 @@ _seen_nonces: OrderedDict[str, float] = OrderedDict()
 
 
 async def verify_bot_request(request: Request) -> None:
-    secret = os.getenv("BOT_API_SHARED_SECRET", "").strip()
+    secret = settings.bot_api_shared_secret.strip()
     if len(secret) < 32:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Bot API authentication is not configured")
 
