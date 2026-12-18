@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     # --- Telegram ---
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
+    bot_api_shared_secret: str = ""
     forge_guardian_data_center_2_chat_id: str = ""
 
     # --- Server ---
