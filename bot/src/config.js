@@ -243,6 +243,9 @@ export function validateConfig() {
   const missing = required
     .filter(([, value]) => !value || value.startsWith('your-'))
     .map(([key]) => key);
+  if (config.backendSharedSecret.length < 32 && !missing.includes('BOT_API_SHARED_SECRET')) {
+    missing.push('BOT_API_SHARED_SECRET (minimum 32 characters)');
+  }
 
   if (missing.length > 0) {
     throw new Error(
