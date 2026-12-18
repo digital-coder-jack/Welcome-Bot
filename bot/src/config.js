@@ -149,6 +149,9 @@ export const config = Object.freeze({
     timeoutMs: envInt('AI_REQUEST_TIMEOUT_MS', 8000),
   }),
 
+  // --- Backend request authentication ---
+  backendSharedSecret: envStr('BOT_API_SHARED_SECRET'),
+
   // --- Auto-moderation thresholds ---
   autoMod: Object.freeze({
     spamMessageLimit: envInt('SPAM_MESSAGE_LIMIT', 5),
@@ -234,6 +237,7 @@ export function validateConfig() {
   const required = [
     ['DISCORD_TOKEN', config.token],
     ['CLIENT_ID', config.clientId],
+    ['BOT_API_SHARED_SECRET', config.backendSharedSecret],
   ];
 
   const missing = required
