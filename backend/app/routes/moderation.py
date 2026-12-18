@@ -10,13 +10,14 @@ unchanged, so the bot's existing client keeps working.)
 ---------------------------------------------------------------------------
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.schemas.moderation import ModerationRequest, ModerationResponse
 from app.services.groq_service import groq_service
 from app.utils.logger import logger
+from app.utils.bot_auth import verify_bot_request
 
-router = APIRouter(tags=["moderation"])
+router = APIRouter(tags=["moderation"], dependencies=[Depends(verify_bot_request)])
 
 
 @router.post("/moderate", response_model=ModerationResponse)
