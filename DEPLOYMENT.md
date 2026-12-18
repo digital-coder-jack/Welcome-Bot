@@ -34,6 +34,7 @@ backend/
    | `GROQ_MODEL` | `llama-3.3-70b-versatile` (optional) |
    | `MIN_CONFIDENCE` | `0.5` (optional) |
    | `LOG_LEVEL` | `INFO` (optional) |
+   | `BOT_API_SHARED_SECRET` | Same 32+ character random secret configured on Wispbyte |
 5. Click **Deploy**.
 
 ### Deploy via CLI
@@ -83,6 +84,7 @@ Wispbyte runs a Pterodactyl-style panel. Create a **Node.js** server.
    # 👇 point at your deployed Vercel backend
    AI_BACKEND_URL=https://<your-project>.vercel.app
    AI_REQUEST_TIMEOUT_MS=8000
+   BOT_API_SHARED_SECRET=<same-random-secret-as-vercel>
    ```
 5. Register slash commands once (panel Console):
    ```bash
@@ -135,6 +137,7 @@ Create a second Wispbyte server using the **Python** egg (Python **3.11+**).
 ```
 
 - Set `AI_BACKEND_URL` in the JS bot's env to your Vercel URL.
+- Set the same `BOT_API_SHARED_SECRET` on Vercel and Wispbyte. The backend rejects unsigned or replayed bot API requests.
 - The onboarding bot is fully standalone (SQLite + Telegram, no backend needed).
 
 ## ✅ Post-Deploy Checklist
